@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>MotoGP Timing</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237a2fd0'/%3E%3Cpath d='M7 22h18M9 17h10M11 12h14' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bar"><div class="wrap bar-in">
+  <a class="brand" href="#/explore">MotoGP Timing</a>
+  <nav class="nav" aria-label="Views">
+    <a href="#/explore" data-view="explore">Explore</a>
+    <a href="#/sync" data-view="sync">Sync</a>
+  </nav>
+  <div class="seg" id="theme" role="group" aria-label="Theme">
+    <button data-theme-set="auto">Auto</button><button data-theme-set="light">Light</button><button data-theme-set="dark">Dark</button>
+  </div>
+</div></header>
+
+<main id="view-explore" class="band"><div class="wrap">
+  <div id="empty" class="empty" hidden>
+    <h1>No races yet</h1>
+    <p>Nothing has been synced to this server. Open <a href="#/sync">Sync</a>, pick a season and press <b>Sync all finished</b>.</p>
+  </div>
+  <div id="explore-body">
+    <div class="head">
+      <div><h1 id="title">Loading…</h1><p class="sub" id="sub"></p></div>
+      <div class="pickers">
+        <label class="pick">Event <select id="ev"></select></label>
+        <div class="pick">Class <div class="seg" id="classes" role="group" aria-label="Class"></div></div>
+      </div>
+    </div>
+    <div class="tabs" id="tabs" role="group" aria-label="Session"></div>
+    <p class="cond" id="cond"></p>
+    <p class="warn" id="warn" hidden></p>
+    <p class="finding" id="finding"></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid">
+      <section><h2 id="mainH"></h2><p class="note" id="mainN"></p><div class="legend" id="legend"></div><div id="main"></div></section>
+      <section><h2>Lap times</h2><p class="note">Clean laps only: no out-laps from the pits, pit-entry laps or slow laps (over 107% of the rider's best).</p><div class="legend" id="legend2"></div><div class="fig" id="trace"></div></section>
+    </div>
+    <h2 class="sheet-h">Timing sheet</h2>
+    <p class="hint">Click riders to compare them in the charts (up to six). <b class="best">Purple</b> marks the session's best in each column. Ideal lap is the rider's four best sectors added together.</p>
+    <div class="scroll"><table id="tbl"></table></div>
+  </div>
+</div></main>
+
+<main id="view-sync" class="band" hidden><div class="wrap">
+  <div class="head">
+    <div><h1>Sync races</h1><p class="sub">Downloads results and timing PDFs from the public MotoGP API and keeps them on this server. Sessions that are already stored are skipped.</p></div>
+  </div>
+  <div class="panel controls">
+    <label class="pick">Season <select id="sy-year"></select></label>
+    <div class="pick">Classes <div class="checks" id="sy-classes"></div></div>
+    <label class="check"><input type="checkbox" id="sy-force"> Download again even if already stored</label>
+    <div class="actions">
+      <button class="btn primary" id="sy-selected" disabled>Sync selected</button>
+      <button class="btn" id="sy-all" disabled>Sync all finished</button>
+    </div>
+  </div>
+  <div class="panel job" id="job" hidden></div>
+  <p class="warn" id="sy-error" hidden></p>
+  <div class="scroll"><table id="sy-table" class="sy"></table></div>
+  <details class="history"><summary>Recent syncs</summary><div id="jobs"></div></details>
+</div></main>
+
+<footer class="band foot"><div class="wrap">Data from the public MotoGP results API and the official timing PDFs. Unofficial, for personal use. <span id="version"></span></div></footer>
+<script src="app.js"></script>
+</body>
+</html>

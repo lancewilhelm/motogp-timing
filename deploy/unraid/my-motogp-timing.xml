@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>motogp-timing</Name>
+  <Repository>ghcr.io/lancewilhelm/motogp-timing:twilight</Repository>
+  <Registry>https://ghcr.io/lancewilhelm/motogp-timing</Registry>
+  <Network>bridge</Network>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support>https://github.com/lancewilhelm/motogp-timing</Support>
+  <Project>https://github.com/lancewilhelm/motogp-timing</Project>
+  <Overview>Self-hosted MotoGP lap time and session analysis. Syncs results and official timing PDFs from the public MotoGP API, stores them locally, and serves a dashboard with light and dark themes.</Overview>
+  <Category>Tools: Status:Stable</Category>
+  <WebUI>http://[IP]:[PORT:8787]</WebUI>
+  <Config Name="Web UI Port" Target="8787" Default="8787" Mode="tcp" Description="HTTP port for the dashboard." Type="Port" Display="always" Required="true" Mask="false">8787</Config>
+  <Config Name="Data Directory" Target="/data" Default="/mnt/user/appdata/motogp-timing" Mode="rw" Description="SQLite database and the raw JSON and PDF files downloaded from the MotoGP API." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/motogp-timing</Config>
+  <Config Name="Auto Sync Interval" Target="MOTOGP_TIMING_AUTO_SYNC" Default="off" Description="How often to look for newly finished sessions in the current season (a Go duration of at least 10m, such as 6h), or off." Type="Variable" Display="always" Required="false" Mask="false">off</Config>
+  <Config Name="Auto Sync Classes" Target="MOTOGP_TIMING_AUTO_SYNC_CLASSES" Default="MotoGP,Moto2,Moto3" Description="Comma-separated classes for the automatic sync." Type="Variable" Display="always" Required="false" Mask="false">MotoGP,Moto2,Moto3</Config>
+  <Config Name="Bind Address" Target="MOTOGP_TIMING_BIND" Default="0.0.0.0:8787" Description="Bind address inside the container." Type="Variable" Display="advanced" Required="false" Mask="false">0.0.0.0:8787</Config>
+  <Config Name="Data Path (Container)" Target="MOTOGP_TIMING_DATA_DIR" Default="/data" Description="Data path inside the container." Type="Variable" Display="advanced" Required="false" Mask="false">/data</Config>
+  <Config Name="Timezone" Target="TZ" Default="America/New_York" Description="IANA timezone name for logs." Type="Variable" Display="always" Required="false" Mask="false">America/New_York</Config>
+</Container>

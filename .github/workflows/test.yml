@@ -1,0 +1,36 @@
+name: Test
+
+on:
+  pull_request:
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Vet and test Go packages
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+
+      - name: Verify multi-arch static Go builds
+        run: |
+          CGO_ENABLED=0 GOOS=linux  GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o /tmp/motogp-timing-linux-amd64 ./cmd/motogp-timing
+          CGO_ENABLED=0 GOOS=linux  GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o /tmp/motogp-timing-linux-arm64 ./cmd/motogp-timing
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags="-s -w" -o /tmp/motogp-timing-darwin-arm64 ./cmd/motogp-timing
+
+      - name: Build production container
+        run: docker build -t motogp-timing:ci .
+
+      - name: Check the production container
+        run: |
+          docker run -d --name timing-test -p 127.0.0.1:8787:8787 motogp-timing:ci
+          curl --fail --retry 5 --retry-connrefused http://127.0.0.1:8787/api/health
+          docker exec timing-test /usr/local/bin/motogp-timing healthcheck

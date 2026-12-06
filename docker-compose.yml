@@ -1,0 +1,23 @@
+services:
+  motogp-timing:
+    image: ${MOTOGP_TIMING_IMAGE:-motogp-timing:local}
+    build: .
+    container_name: motogp-timing
+    restart: unless-stopped
+    ports:
+      - "${MOTOGP_TIMING_PORT:-8787}:8787"
+    environment:
+      - MOTOGP_TIMING_BIND=0.0.0.0:8787
+      - MOTOGP_TIMING_DATA_DIR=/data
+      # Check for newly finished sessions of the current season on a timer (or "off").
+      - MOTOGP_TIMING_AUTO_SYNC=${MOTOGP_TIMING_AUTO_SYNC:-off}
+      - MOTOGP_TIMING_AUTO_SYNC_CLASSES=${MOTOGP_TIMING_AUTO_SYNC_CLASSES:-MotoGP,Moto2,Moto3}
+      - TZ=${TZ:-UTC}
+    volumes:
+      # SQLite database plus the raw JSON and PDF files (for example, /mnt/user/appdata/motogp-timing on Unraid)
+      - ${MOTOGP_TIMING_HOST_DATA:-./data}:/data
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/motogp-timing", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
