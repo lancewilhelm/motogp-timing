@@ -28,6 +28,8 @@ Under **Docker → Add Container**, use these settings with the [included templa
 
 Choose a local Unraid pool for the data directory. If your appdata share uses a single pool, you can bind the pool path directly, for example `/mnt/cache/appdata/motogp-timing`. Open the WebUI at port `8787` on your Unraid server. The app has no sign-in, so keep it on your private network or behind an authenticated proxy.
 
+The image sets `GOGC=400`, which answers requests faster but uses more memory. On a small server, add the variable `GOGC` with the value `100` to go back to Go's default.
+
 ## Sync and explore
 
 1. Open **Sync**, choose a season and one or more classes, and check the Grand Prix you want. **Sync all finished** queues the completed weekends for that season.

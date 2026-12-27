@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/lancewilhelm/motogp-timing/internal/analysis"
@@ -316,8 +317,10 @@ type SessionData struct {
 	Condition  map[string]string `json:"condition"`
 	Mismatches []string          `json:"mismatches"`
 	Riders     []RiderData       `json:"riders"`
-	// Laps are [rider, lap, ms, t1, t2, t3, t4, top speed, cancelled, pit, run, front tyre, rear tyre].
-	Laps [][]any `json:"laps"`
+	// Laps is a JSON array of
+	// [rider, lap, ms, t1, t2, t3, t4, top speed, cancelled, pit, run, front tyre, rear tyre].
+	// It is encoded while the rows are read, because a value per field costs far more memory.
+	Laps json.RawMessage `json:"laps"`
 }
 
 type RiderData struct {
@@ -373,7 +376,7 @@ func (s *Store) EventData(ctx context.Context, year int, code, class string) (*E
 			srows.Close()
 			return nil, err
 		}
-		sd := &SessionData{Label: SessionLabel(typ, number), Date: date, Riders: []RiderData{}, Laps: [][]any{}}
+		sd := &SessionData{Label: SessionLabel(typ, number), Date: date, Riders: []RiderData{}, Laps: json.RawMessage("[")}
 		json.Unmarshal([]byte(cond), &sd.Condition)
 		json.Unmarshal([]byte(mm), &sd.Mismatches)
 		d.Sessions[key] = sd
@@ -394,39 +397,66 @@ func (s *Store) EventData(ctx context.Context, year int, code, class string) (*E
 			sd.Riders = append(sd.Riders, RiderData{N: x.RiderNumber, Name: x.RiderName, Team: x.Team, Make: x.Constructor,
 				Nation: x.Country, Pos: x.Position, Status: x.Status, Time: x.Time, Gap: x.GapFirst, Points: x.Points})
 		}
-		lrows, err := s.DB.QueryContext(ctx, `SELECT rider_number, lap, time_ms, t1_ms, t2_ms, t3_ms, t4_ms, top_speed,
-			cancelled, pit, run, COALESCE(front_tyre,''), COALESCE(rear_tyre,'') FROM laps WHERE session_id=? ORDER BY seq`, r.id)
-		if err != nil {
+		if sd.Laps, err = s.appendLaps(ctx, sd.Laps, r.id); err != nil {
 			return nil, err
 		}
-		for lrows.Next() {
-			var n, lap, ms, run int
-			var t1, t2, t3, t4 sql.NullInt64
-			var spd sql.NullFloat64
-			var canc, pit bool
-			var front, rear string
-			if err := lrows.Scan(&n, &lap, &ms, &t1, &t2, &t3, &t4, &spd, &canc, &pit, &run, &front, &rear); err != nil {
-				lrows.Close()
-				return nil, err
-			}
-			nv := func(v sql.NullInt64) any {
-				if v.Valid {
-					return v.Int64
-				}
-				return nil
-			}
-			var sp any
-			if spd.Valid {
-				sp = spd.Float64
-			}
-			sd.Laps = append(sd.Laps, []any{n, lap, ms, nv(t1), nv(t2), nv(t3), nv(t4), sp, b2i(canc), b2i(pit), run, front, rear})
-		}
-		lrows.Close()
+	}
+	for _, sd := range d.Sessions {
+		sd.Laps = append(sd.Laps, ']')
 	}
 	return d, nil
 }
 
-func b2i(b bool) int {
+// appendLaps adds a session's laps to an open JSON array.
+func (s *Store) appendLaps(ctx context.Context, out []byte, sessionID string) ([]byte, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT rider_number, lap, time_ms, t1_ms, t2_ms, t3_ms, t4_ms, top_speed,
+		cancelled, pit, run, COALESCE(front_tyre,''), COALESCE(rear_tyre,'') FROM laps WHERE session_id=? ORDER BY seq`, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var n, lap, ms, run int64
+	var sectors [4]sql.NullInt64
+	var speed sql.NullFloat64
+	var cancelled, pit bool
+	var front, rear string
+	for rows.Next() {
+		if err := rows.Scan(&n, &lap, &ms, &sectors[0], &sectors[1], &sectors[2], &sectors[3], &speed,
+			&cancelled, &pit, &run, &front, &rear); err != nil {
+			return nil, err
+		}
+		if len(out) > 1 {
+			out = append(out, ',')
+		}
+		out = append(out, '[')
+		for _, v := range [...]int64{n, lap, ms} {
+			out = append(strconv.AppendInt(out, v, 10), ',')
+		}
+		for _, v := range sectors {
+			if v.Valid {
+				out = append(strconv.AppendInt(out, v.Int64, 10), ',')
+			} else {
+				out = append(out, "null,"...)
+			}
+		}
+		if speed.Valid {
+			out = append(strconv.AppendFloat(out, speed.Float64, 'f', -1, 64), ',')
+		} else {
+			out = append(out, "null,"...)
+		}
+		for _, v := range [...]int64{b2i(cancelled), b2i(pit), run} {
+			out = append(strconv.AppendInt(out, v, 10), ',')
+		}
+		tyres, err := json.Marshal([2]string{front, rear})
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, tyres[1:]...) // the tyres close the lap's array
+	}
+	return out, rows.Err()
+}
+
+func b2i(b bool) int64 {
 	if b {
 		return 1
 	}

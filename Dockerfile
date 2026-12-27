@@ -38,8 +38,10 @@ COPY --from=go-builder /rootfs/data /data
 COPY --from=go-builder /rootfs/tmp /tmp
 COPY --from=go-builder /out/motogp-timing /usr/local/bin/motogp-timing
 
+# GOGC trades memory for less garbage collection. Go's own default is 100.
 ENV MOTOGP_TIMING_BIND=0.0.0.0:8787 \
-    MOTOGP_TIMING_DATA_DIR=/data
+    MOTOGP_TIMING_DATA_DIR=/data \
+    GOGC=400
 
 VOLUME ["/data"]
 EXPOSE 8787
