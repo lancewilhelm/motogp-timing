@@ -18,13 +18,13 @@ func TestSaveAndReadEvent(t *testing.T) {
 		t.Fatal(err)
 	}
 	pos, laps := 1, 2
-	t1 := 21000
+	t1, speed := 21000, 351.7
 	err = s.SaveSession(ctx,
 		Session{ID: "s1", EventID: "e1", Class: "MotoGP", Key: "RAC", Type: "RAC", Date: "2026-11-29T14:00:00Z", Status: "FINISHED", HasAnalysis: true},
 		[]Result{{RiderNumber: 25, RiderName: "Raul Fernandez", Position: &pos, TotalLaps: &laps, Time: "3:00.000"}},
 		[]analysis.Lap{
 			{RiderNumber: 25, Lap: 1, TimeMs: 95000, Run: 1, SectorMs: [4]*int{&t1}},
-			{RiderNumber: 25, Lap: 2, TimeMs: 89000, Run: 1, FrontTyre: "Slick-Hard", RearTyre: "Slick-Soft"},
+			{RiderNumber: 25, Lap: 2, TimeMs: 89000, Run: 1, TopSpeed: &speed, Cancelled: true, FrontTyre: "Slick-Hard", RearTyre: "Slick-Soft"},
 		})
 	if err != nil {
 		t.Fatal(err)
@@ -38,8 +38,12 @@ func TestSaveAndReadEvent(t *testing.T) {
 		t.Fatal(err)
 	}
 	sd := d.Sessions["RAC"]
-	if sd == nil || sd.Label != "Race" || len(sd.Laps) != 2 || len(sd.Riders) != 1 || d.Classes[0] != "MotoGP" {
+	if sd == nil || sd.Label != "Race" || len(sd.Riders) != 1 || d.Classes[0] != "MotoGP" {
 		t.Fatalf("event data = %+v", d)
+	}
+	want := `[[25,1,95000,21000,null,null,null,null,0,0,1,"",""],[25,2,89000,null,null,null,null,351.7,1,0,1,"Slick-Hard","Slick-Soft"]]`
+	if string(sd.Laps) != want {
+		t.Fatalf("laps = %s, want %s", sd.Laps, want)
 	}
 	st, err := s.SessionState(ctx, "s1")
 	if err != nil || !st.Synced || !st.HasAnalysis || st.ParserVersion != ParserVersion {
